@@ -747,6 +747,10 @@ strong {
   font-size: 18px;
   line-height: 1.65;
 }
+.publication-highlights {
+  display: flex;
+  gap: 30px;
+}
 .publication-highlight {
   border-left: 1px solid var(--line);
   padding-left: 30px;
@@ -1059,8 +1063,30 @@ strong {
   max-width: min(100%,1100px);
   object-fit: contain;
   max-height: calc(100dvh - 260px);
+  height: auto;
   min-height: 0;
   flex-shrink: 1;
+}
+/* Never show the previous picture beside the next one's caption. The message waits so quick loads don't flash it. */
+.lightbox:not([data-status=ready]) .lightbox-content {
+  visibility: hidden;
+}
+.lightbox[data-status=loading]::after, .lightbox[data-status=error]::after {
+  content: "Loading…";
+  position: absolute;
+  top: 40%;
+  color: var(--viewer-muted);
+  font-size: 16px;
+  opacity: 0;
+  animation: viewer-message 0s .4s forwards;
+}
+.lightbox[data-status=error]::after {
+  content: "This picture could not be loaded.";
+}
+@keyframes viewer-message {
+  to {
+    opacity: 1;
+  }
 }
 .lightbox button {
   position: absolute;
@@ -1119,6 +1145,9 @@ strong {
   }
   .focus-transition {
     gap: 24px;
+  }
+  .publication-highlights {
+    gap: 22px;
   }
   .publication-highlight {
     padding-left: 22px;
@@ -1223,6 +1252,10 @@ strong {
   }
   .focus-transition p {
     font-size: 17px;
+  }
+  .publication-highlights {
+    flex-wrap: wrap;
+    gap: 0 28px;
   }
   .publication-highlight {
     padding-left: 0;
@@ -1506,12 +1539,6 @@ strong {
 }
 .theme-toggle {
   display: grid;
-}
-/* Argonne's source PNG has a two-pixel stray line at x=0. Keep the source intact,
-   size its box to the actual image ratio, and clip only that outer edge. */
-.collaborator-list .argonne-logo {
-  width: auto;
-  clip-path: inset(0 0 0 1px);
 }
 .expand-icon {
   position: absolute;
@@ -2220,4 +2247,20 @@ main:focus {
 .printing-gallery-heading a, .modal-section > p > a, .footer-inner > a:last-child {
   display: inline-flex;
   align-items: center;
+}
+.not-found {
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  padding-block: 48px;
+}
+.not-found h1 {
+  margin: 40px 0 16px;
+  font-size: clamp(40px, 6vw, 64px);
+}
+.not-found p {
+  max-width: 560px;
+  margin-bottom: 28px;
 }
