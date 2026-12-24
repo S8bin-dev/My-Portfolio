@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<!-- Source of assets/optimized/social-card.jpg, the picture shown when the site is shared.
+     To rebuild it after an edit, serve the site locally (see README) and run:
+     google-chrome --headless --window-size=1200,630 --virtual-time-budget=5000 --screenshot=card.png http://127.0.0.1:8000/scripts/social-card.html
+     convert card.png -quality 88 assets/optimized/social-card.jpg -->
+<html lang="en">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="robots" content="noindex">
+    <title>Social card</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="../themes.css">
+    <style>
+      * { box-sizing: border-box; margin: 0; }
+      body { width: 1200px; height: 630px; overflow: hidden; display: grid; grid-template-columns: 1fr 380px; gap: 48px;
+             align-items: center; padding: 0 76px; background: var(--bg); color: var(--text); border-bottom: 14px solid var(--accent); font-family: 'DM Sans', sans-serif; }
+      h1 { font: 800 82px/1.05 Manrope, sans-serif; letter-spacing: -.045em; }
+      h1 span { color: var(--accent); }
+      h2 { margin: 26px 0 34px; font: 600 41px/1.25 Manrope, sans-serif; letter-spacing: -.035em; }
+      p { color: var(--muted); font-size: 27px; line-height: 1.45; }
+      img { width: 380px; height: auto; border-radius: 50%; box-shadow: var(--shadow); }
+    </style>
+  </head>
+  <body>
+    <div>
+      <h1>Sabin Baral<span>.</span></h1>
+      <h2>Building tools for faster<br>materials discovery.</h2>
+      <p>Polymer Science and Engineering<br>The University of Southern Mississippi</p>
+    </div>
+    <img src="../assets/optimized/portrait.webp" alt="">
+  </body>
+</html>

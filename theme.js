@@ -31,6 +31,9 @@
       toggle.setAttribute('aria-pressed', String(mode === 'dark'));
       toggle.setAttribute('aria-label', `Switch to ${mode === 'dark' ? 'light' : 'dark'} theme`);
     }
+    // Phone browsers color their toolbar from this. It is empty until the stylesheet has loaded.
+    const background = getComputedStyle(document.documentElement).getPropertyValue('--bg').trim();
+    if (background) document.querySelector('meta[name="theme-color"]').content = background;
   }
   function setAppearance(value) {
     if (!valid(value)) return;
@@ -44,7 +47,7 @@
   apply();
   system.addEventListener('change', () => { if (appearance === 'system') apply(); });
   document.addEventListener('DOMContentLoaded', () => {
-    document.getElementById('themeToggle').addEventListener('click', () => setAppearance(effectiveAppearance() === 'dark' ? 'light' : 'dark'));
+    document.getElementById('themeToggle')?.addEventListener('click', () => setAppearance(effectiveAppearance() === 'dark' ? 'light' : 'dark'));
     apply();
   });
 })();

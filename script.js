@@ -1,10 +1,11 @@
+const siteTitle = document.title;
 let activeModal = null;
 let modalReturnFocus = null;
 let lightboxReturnFocus = null;
-let currentGallery = 'printing';
-let currentImageIndex = 0;
-let standaloneImage = null;
+let viewerImages = [];
+let viewerIndex = 0;
 let lockedScrollY = null;
+let goingBack = false;
 
 function closeMenu() {
   const menu = document.getElementById('primaryNav');
@@ -32,79 +33,78 @@ function syncScrollLock() {
   if (activeModal) activeModal.inert = lightboxOpen;
 }
 
-window.openModal = function (id, trigger = document.activeElement) {
-  const modal = document.getElementById(id);
-  if (!modal) return;
-  modalReturnFocus = trigger;
+/* The address decides what is open: #project-<name> is a project, and history.state.viewer is the
+   image viewer on top of it. Links, Back, Forward, and reload all end up in syncWithAddress(). */
+function projectFromAddress() {
+  const name = location.hash.startsWith('#project-') ? location.hash.slice('#project-'.length) : '';
+  return name ? document.querySelector(`.modal[data-project="${CSS.escape(name)}"]`) : null;
+}
+
+function projectLink(modal) {
+  return document.querySelector(`a[href="#project-${modal.dataset.project}"]`);
+}
+
+function syncWithAddress() {
+  const viewerWanted = Boolean(history.state?.viewer);
+  if (viewerWanted && !viewerImages.length) {
+    // The page was reloaded with the viewer open, so return to what was underneath it.
+    history.back();
+    return;
+  }
+  const project = projectFromAddress();
+  if (!viewerWanted) hideLightbox();
+  if (activeModal && activeModal !== project) hideModal();
+  if (project && !activeModal) showModal(project);
+  if (viewerWanted) showLightbox();
+  // Wait until the browser has finished going back before it may restore scroll positions again.
+  if (!activeModal && !viewerWanted) setTimeout(() => { history.scrollRestoration = 'auto'; });
+}
+
+function openOverlay(state, address) {
+  // Without this, Back can jump to the last section link. syncScrollLock() returns the page to its place.
+  history.scrollRestoration = 'manual';
+  history.pushState({ ...state, added: true }, '', address);
+  syncWithAddress();
+}
+
+function closeOverlay() {
+  if (goingBack) return;
+  if (history.state?.added) {
+    goingBack = true;
+    history.back();
+    return;
+  }
+  // Opened from a shared link, so going back would leave the site.
+  history.replaceState(null, '', location.pathname + location.search);
+  syncWithAddress();
+}
+
+function showModal(modal) {
   activeModal = modal;
+  modalReturnFocus = projectLink(modal);
   closeMenu();
   modal.inert = false;
   modal.setAttribute('aria-hidden', 'false');
+  modal.querySelectorAll('video').forEach(video => { video.poster = video.dataset.poster; });
   modal.querySelector('.modal-content').scrollTop = 0;
+  document.title = `${modal.querySelector('.modal-title').textContent.replace(/\s+/g, ' ')} — Sabin Baral`;
   syncScrollLock();
-  modal.querySelector('.close')?.focus();
-  if (id === 'modal3') initPrintingGallery();
-};
-window.closeModal = function (id) {
-  const modal = document.getElementById(id);
-  if (!modal) return;
-  modal.querySelectorAll('video').forEach(video => video.pause());
-  modal.setAttribute('aria-hidden', 'true');
+  modal.querySelector('.close').focus();
+  if (modal.dataset.project === '3d-printing') initPrintingGallery();
+}
+
+function hideModal() {
+  activeModal.querySelectorAll('video').forEach(video => video.pause());
+  activeModal.setAttribute('aria-hidden', 'true');
   activeModal = null;
+  document.title = siteTitle;
   syncScrollLock();
   modalReturnFocus?.focus({ preventScroll: true });
-};
-
-  const galleries = {
-    printing: [],
-    autonomous: [
-      { src: './assets/projects/autonomous_lab/spectrometer_setup.jpg', caption: 'Spectrometer Setup' },
-      { src: './assets/projects/autonomous_lab/stage_contact.jpg', caption: 'Stage & SMU Setup' }
-    ],
-    cms_tracker: [
-      { src: './assets/projects/cms_tracker/Final_slides_Sabin_Baral._page-0001.jpg', caption: 'Slide 1' },
-      { src: './assets/projects/cms_tracker/Final_slides_Sabin_Baral._page-0002.jpg', caption: 'Slide 2' },
-      { src: './assets/projects/cms_tracker/Final_slides_Sabin_Baral._page-0003.jpg', caption: 'Slide 3' },
-      { src: './assets/projects/cms_tracker/Final_slides_Sabin_Baral._page-0004.jpg', caption: 'Slide 4' },
-      { src: './assets/projects/cms_tracker/Final_slides_Sabin_Baral._page-0005.jpg', caption: 'Slide 5' },
-      { src: './assets/projects/cms_tracker/Final_slides_Sabin_Baral._page-0006.jpg', caption: 'Slide 6' },
-      { src: './assets/projects/cms_tracker/Final_slides_Sabin_Baral._page-0007.jpg', caption: 'Slide 7' },
-      { src: './assets/projects/cms_tracker/Final_slides_Sabin_Baral._page-0008.jpg', caption: 'Slide 8' },
-      { src: './assets/projects/cms_tracker/Final_slides_Sabin_Baral._page-0009.jpg', caption: 'Slide 9' },
-      { src: './assets/projects/cms_tracker/Final_slides_Sabin_Baral._page-0010.jpg', caption: 'Slide 10' },
-      { src: './assets/projects/cms_tracker/Final_slides_Sabin_Baral._page-0011.jpg', caption: 'Slide 11' },
-      { src: './assets/projects/cms_tracker/Final_slides_Sabin_Baral._page-0012.jpg', caption: 'Slide 12' },
-      { src: './assets/projects/cms_tracker/Final_slides_Sabin_Baral._page-0013.jpg', caption: 'Slide 13' },
-      { src: './assets/projects/cms_tracker/Final_slides_Sabin_Baral._page-0014.jpg', caption: 'Slide 14' },
-      { src: './assets/projects/cms_tracker/Final_slides_Sabin_Baral._page-0015.jpg', caption: 'Slide 15' },
-      { src: './assets/projects/cms_tracker/Final_slides_Sabin_Baral._page-0016.jpg', caption: 'Slide 16' },
-      { src: './assets/projects/cms_tracker/Final_slides_Sabin_Baral._page-0017.jpg', caption: 'Slide 17' },
-      { src: './assets/projects/cms_tracker/Final_slides_Sabin_Baral._page-0018.jpg', caption: 'Slide 18' },
-      { src: './assets/projects/cms_tracker/Final_slides_Sabin_Baral._page-0019.jpg', caption: 'Slide 19' }
-    ],
-    veriscript_showcase: [
-      { src: './assets/projects/veriscript/showcase1.jpg', caption: 'Innovation Hub Showcase 1' },
-      { src: './assets/projects/veriscript/showcase2.jpg', caption: 'Innovation Hub Showcase 2' }
-    ],
-    veriscript_more_info: [
-      { src: './assets/projects/veriscript/more_info1.jpg', caption: 'More Information 1' },
-      { src: './assets/projects/veriscript/more_info2.jpg', caption: 'More Information 2' },
-      { src: './assets/projects/veriscript/more_info3.jpg', caption: 'More Information 3' },
-      { src: './assets/projects/veriscript/more_info4.jpg', caption: 'More Information 4' },
-      { src: './assets/projects/veriscript/more_info5.jpg', caption: 'More Information 5' },
-      { src: './assets/projects/veriscript/more_info6.jpg', caption: 'More Information 6' },
-      { src: './assets/projects/veriscript/more_info7.jpg', caption: 'More Information 7' }
-    ]
-  };
-
+}
 
 let printingDataPromise = null;
 let printingData = null;
 let printingCategory = 'all';
-
-function galleryImage(item) {
-  return { src: item.src, caption: item.display_title, category: item.gallery_category };
-}
 
 function loadPrintingData() {
   if (!printingDataPromise) {
@@ -135,15 +135,11 @@ function applyPrintingFilter(category) {
 }
 
 function openPrintingImage(filename, trigger) {
-  const images = printingData.images.filter(item => printingCategory === 'all' || item.gallery_category === printingCategory);
-  const index = images.findIndex(item => item.portfolio_filename === filename);
-  if (index < 0) return;
-  galleries.printing = images.map(galleryImage);
-  lightboxReturnFocus = trigger;
-  standaloneImage = null;
-  currentGallery = 'printing';
-  currentImageIndex = index;
-  showLightbox();
+  const items = printingData.images.filter(item => printingCategory === 'all' || item.gallery_category === printingCategory);
+  const images = items.map(item => ({
+    src: item.src, caption: item.display_title, category: item.gallery_category, width: item.width, height: item.height
+  }));
+  openViewer(images, items.findIndex(item => item.portfolio_filename === filename), trigger);
 }
 
 async function initPrintingGallery() {
@@ -211,78 +207,91 @@ async function initPrintingGallery() {
   }
 }
 
-async function handleProjectImage(button) {
-  let caption = button.dataset.imageCaption;
-  let category = '';
-  if (button.dataset.printingFile) {
-    button.setAttribute('aria-busy', 'true');
-    try {
-      const data = await loadPrintingData();
-      const item = data.images.find(item => item.portfolio_filename === button.dataset.printingFile);
-      if (item) { caption = item.display_title; category = item.gallery_category; }
-    } catch (_) { /* The supplied image can still open if gallery metadata fails. */ }
-    finally { button.setAttribute('aria-busy', 'false'); }
-  }
-  openProjectImage(button.dataset.imageSrc, caption, button, category);
+/* Every picture the viewer can open is a button with data-image-src. Its alt text is also its caption,
+   and buttons that share a .gallery-grid form one gallery, in page order. */
+function openFromButton(button) {
+  const grid = button.closest('.gallery-grid');
+  const buttons = grid ? [...grid.querySelectorAll('[data-image-src]')] : [button];
+  const images = buttons.map(item => {
+    const image = item.querySelector('img');
+    return { src: item.dataset.imageSrc, caption: image.alt, width: image.getAttribute('width'), height: image.getAttribute('height') };
+  });
+  openViewer(images, buttons.indexOf(button), button);
+}
+
+function openViewer(images, index, trigger) {
+  viewerImages = images;
+  viewerIndex = index;
+  lightboxReturnFocus = trigger;
+  openOverlay({ viewer: true });
+}
+
+/* scripts/build-previews.py makes a 2000 px copy of each picture under this name. */
+function viewerCopy(src) {
+  return src.replace('/projects/', '/optimized/').replace(/\.\w+$/, '-2000.webp');
 }
 
 function showLightbox() {
   const lightbox = document.getElementById('lightbox');
+  if (lightbox.classList.contains('active')) return;
   lightbox.classList.add('active');
   lightbox.setAttribute('aria-hidden', 'false');
   updateLightbox();
   syncScrollLock();
   lightbox.querySelector('.lightbox-close').focus();
 }
-window.openLightbox = function (index, gallery = 'printing', trigger = document.activeElement) {
-  if (!galleries[gallery]?.[index]) return;
-  lightboxReturnFocus = trigger;
-  standaloneImage = null;
-  currentGallery = gallery;
-  currentImageIndex = index;
-  showLightbox();
-};
-function openProjectImage(src, caption, trigger, category = '') {
-  lightboxReturnFocus = trigger;
-  standaloneImage = { src, caption, category };
-  currentImageIndex = 0;
-  showLightbox();
-}
-function updateLightbox() {
-  const images = standaloneImage ? [standaloneImage] : galleries[currentGallery];
-  const item = images[currentImageIndex];
-  const img = document.getElementById('lightbox-img');
-  img.src = item.src;
-  img.alt = item.caption;
-  document.getElementById('lightbox-caption').textContent = item.caption;
-  const category = document.getElementById('lightbox-category');
-  category.textContent = item.category || '';
-  category.hidden = !item.category;
-  const original = document.getElementById('lightbox-original');
-  original.href = item.src;
-  original.hidden = false;
-  const counter = document.getElementById('lightbox-counter');
-  counter.textContent = `${currentImageIndex + 1} / ${images.length}`;
-  counter.hidden = images.length === 1;
-  document.querySelectorAll('.lightbox-prev, .lightbox-next').forEach(button => { button.hidden = images.length === 1; });
-}
-window.closeLightbox = function () {
+
+function hideLightbox() {
   const lightbox = document.getElementById('lightbox');
   if (!lightbox.classList.contains('active')) return;
   lightbox.classList.remove('active');
   lightbox.setAttribute('aria-hidden', 'true');
   document.getElementById('lightbox-img').removeAttribute('src');
   document.getElementById('lightbox-original').removeAttribute('href');
-  document.getElementById('lightbox-original').hidden = true;
   syncScrollLock();
   lightboxReturnFocus?.focus({ preventScroll: true });
-};
-window.navigateLightbox = function (direction) {
-  if (standaloneImage) return;
-  const length = galleries[currentGallery].length;
-  currentImageIndex = (currentImageIndex + direction + length) % length;
+}
+
+function updateLightbox() {
+  const item = viewerImages[viewerIndex];
+  const img = document.getElementById('lightbox-img');
+  // Until the picture is ready, CSS hides the previous one and these sizes hold its place.
+  document.getElementById('lightbox').dataset.status = 'loading';
+  img.width = 2000;
+  img.height = Math.round(2000 * item.height / item.width);
+  img.alt = item.caption;
+  img.src = viewerCopy(item.src);
+  document.getElementById('lightbox-caption').textContent = item.caption;
+  const category = document.getElementById('lightbox-category');
+  category.textContent = item.category || '';
+  category.hidden = !item.category;
+  document.getElementById('lightbox-original').href = item.src;
+  const counter = document.getElementById('lightbox-counter');
+  counter.textContent = `${viewerIndex + 1} / ${viewerImages.length}`;
+  counter.hidden = viewerImages.length === 1;
+  document.querySelectorAll('.lightbox-prev, .lightbox-next').forEach(button => { button.hidden = viewerImages.length === 1; });
+}
+
+function handleViewerLoad(event) {
+  const img = event.currentTarget;
+  if (!img.complete) return; // A late event from the previous picture.
+  document.getElementById('lightbox').dataset.status = 'ready';
+  img.removeAttribute('width');
+  img.removeAttribute('height');
+  if (viewerImages.length > 1) new Image().src = viewerCopy(viewerImages[(viewerIndex + 1) % viewerImages.length].src);
+}
+
+function handleViewerError(event) {
+  const { src } = viewerImages[viewerIndex];
+  if (event.currentTarget.getAttribute('src') === src) document.getElementById('lightbox').dataset.status = 'error';
+  else event.currentTarget.src = src; // No smaller copy, so show the original.
+}
+
+function navigateLightbox(direction) {
+  if (viewerImages.length < 2) return;
+  viewerIndex = (viewerIndex + direction + viewerImages.length) % viewerImages.length;
   updateLightbox();
-};
+}
 
 function trapFocus(event, container) {
   const focusable = [...container.querySelectorAll('a[href], button:not([disabled]), [tabindex="0"], input, textarea, video[controls]')].filter(el => el.getClientRects().length);
@@ -331,29 +340,49 @@ document.addEventListener('DOMContentLoaded', () => {
   matchMedia('(min-width: 921px)').addEventListener('change', event => { if (event.matches) closeMenu(); });
   document.addEventListener('click', event => { if (!event.target.closest('.nav-shell') || event.target.closest('#themeToggle')) closeMenu(); });
   document.addEventListener('focusin', event => { if (!event.target.closest('.nav-shell')) closeMenu(); });
-  document.querySelectorAll('[data-image-src]').forEach(button => button.addEventListener('click', () => handleProjectImage(button)));
+  document.querySelectorAll('[data-image-src]').forEach(button => {
+    button.setAttribute('aria-label', `Enlarge image: ${button.querySelector('img').alt}`);
+    button.addEventListener('click', () => openFromButton(button));
+  });
   document.getElementById('printingGalleryRetry').addEventListener('click', initPrintingGallery);
-  document.querySelectorAll('[data-modal]').forEach(button => button.addEventListener('click', () => openModal(button.dataset.modal, button)));
   document.querySelectorAll('.modal').forEach(modal => {
     modal.setAttribute('aria-hidden', 'true');
-    modal.addEventListener('click', event => { if (event.target === modal) closeModal(modal.id); });
+    modal.addEventListener('click', event => { if (event.target === modal) closeOverlay(); });
+    modal.querySelector('.close').addEventListener('click', closeOverlay);
+    projectLink(modal).addEventListener('click', event => {
+      if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return; // Let the browser open a new tab or window.
+      event.preventDefault();
+      openOverlay({}, event.currentTarget.hash);
+    });
   });
-  document.getElementById('lightbox').addEventListener('click', event => { if (event.target.id === 'lightbox') closeLightbox(); });
+  const viewer = document.getElementById('lightbox');
+  viewer.addEventListener('click', event => { if (event.target === viewer) closeOverlay(); });
+  viewer.querySelector('.lightbox-close').addEventListener('click', closeOverlay);
+  viewer.querySelector('.lightbox-prev').addEventListener('click', () => navigateLightbox(-1));
+  viewer.querySelector('.lightbox-next').addEventListener('click', () => navigateLightbox(1));
+  const viewerImage = document.getElementById('lightbox-img');
+  viewerImage.addEventListener('load', handleViewerLoad);
+  viewerImage.addEventListener('error', handleViewerError);
   document.getElementById('contactForm').addEventListener('submit', handleContact);
   document.addEventListener('keydown', event => {
     const lightbox = document.getElementById('lightbox');
     if (lightbox.classList.contains('active')) {
-      if (event.key === 'Escape') closeLightbox();
+      if (event.key === 'Escape') closeOverlay();
       if (event.key === 'ArrowLeft') navigateLightbox(-1);
       if (event.key === 'ArrowRight') navigateLightbox(1);
       if (event.key === 'Tab') trapFocus(event, lightbox);
       return;
     }
     if (activeModal) {
-      if (event.key === 'Escape') closeModal(activeModal.id);
+      if (event.key === 'Escape') closeOverlay();
       if (event.key === 'Tab') trapFocus(event, activeModal);
       return;
     }
     if (event.key === 'Escape' && menu.classList.contains('open')) { closeMenu(); menuToggle.focus(); }
   });
+  window.addEventListener('popstate', () => { goingBack = false; syncWithAddress(); });
+  // A shared project link opens the project with its card behind it, ready for when it is closed.
+  const linkedProject = projectFromAddress();
+  if (linkedProject) projectLink(linkedProject).closest('.project').scrollIntoView({ block: 'center', behavior: 'instant' });
+  syncWithAddress();
 });
